@@ -1,0 +1,73 @@
+receivers:
+  # Windows Event Logs
+  windowseventlog/security:
+    channel: Security
+    start_at: end
+  windowseventlog/system:
+    channel: System
+    start_at: end
+  windowseventlog/application:
+    channel: Application
+    start_at: end
+
+  # Django application logs
+  filelog:
+    include: ["C:/Users/Administrator/ss/Myproject/application.log"]
+    start_at: beginning
+    include_file_name: false
+
+  # OTLP receiver for metrics and traces from Django SDK
+  #otlp:
+    #protocols:
+      #grpc:
+      #http:
+
+processors:
+  resource:
+    attributes:
+      - key: host.name
+        value: windows-vm
+        action: upsert
+  batch:
+
+exporters:
+  # Export all logs, metrics, and traces to Loki 3 via OTLP HTTP
+  #otlphttp:
+    #endpoint: http://172.10.10.71:3100/otlp
+    #tls:
+      #insecure: true
+  otlp:
+    endpoint: 172.10.10.109:4317
+    tls:
+      insecure: true
+      
+  otlp/graylog:
+    endpoint: 172.10.10.205:4317
+    tls:
+      insecure: true
+
+service:
+  pipelines:
+    # Logs pipeline
+    logs:
+      receivers: 
+        - windowseventlog/security
+        - windowseventlog/system
+        - windowseventlog/application
+        - filelog
+        #- otlp
+      processors: [resource, batch]
+      exporters: [otlp, otlp/graylog]
+
+    # Metrics pipeline
+    #metrics:
+      #receivers: [otlp]
+      #processors: [batch]
+      #exporters: [otlp]
+
+    # Traces pipeline
+    #traces:
+      #receivers: [otlp]
+      #processors: [batch]
+      #exporters: [otlp]
+
